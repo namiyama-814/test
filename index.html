@@ -180,22 +180,8 @@ document.querySelectorAll('.layer-main').forEach(img => {
             { transform: 'scale(1)' }
         ], { duration: 200 });
 
-        // 大きなハートを画面に浮かび上がらせる（TikTokのアレ）
-        createHeartAt(e.clientX, e.clientY);
     });
 });
-
-function createHeartAt(x, y) {
-    const heart = document.createElement('div');
-    heart.innerHTML = '❤️';
-    heart.style.cssText = `
-        position: fixed; left: ${x}px; top: ${y}px;
-        font-size: 50px; pointer-events: none; z-index: 1000;
-        animation: heart-pop 0.8s forwards;
-    `;
-    document.body.appendChild(heart);
-    setTimeout(() => heart.remove(), 800);
-}
 </script>
 </body>
 </html>
