@@ -152,6 +152,50 @@
             DeviceOrientationEvent.requestPermission();
         }
     }
+    // 画像が表示されるときのアニメーション（CSSと組み合わせて）
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            const img = entry.target.querySelector('.layer-main');
+            img.animate([
+                { filter: 'blur(10px) brightness(1.5)', transform: 'scale(0.95)' },
+                { filter: 'blur(0px) brightness(1)', transform: 'scale(1)' }
+            ], { duration: 400, easing: 'ease-out' });
+            
+            // 軽く振動させる（対応デバイスのみ）
+            if (navigator.vibrate) navigator.vibrate(15);
+        }
+    });
+}, { threshold: 0.5 });
+
+document.querySelectorAll('.post').forEach(post => observer.observe(post));
+
+// 画像をダブルタップしたときの「脳が喜ぶ」リアクション
+document.querySelectorAll('.layer-main').forEach(img => {
+    img.addEventListener('dblclick', (e) => {
+        // 画像が「ぷるん」と震える演出
+        img.animate([
+            { transform: 'scale(1)' },
+            { transform: 'scale(1.1) rotate(2deg)' },
+            { transform: 'scale(1)' }
+        ], { duration: 200 });
+
+        // 大きなハートを画面に浮かび上がらせる（TikTokのアレ）
+        createHeartAt(e.clientX, e.clientY);
+    });
+});
+
+function createHeartAt(x, y) {
+    const heart = document.createElement('div');
+    heart.innerHTML = '❤️';
+    heart.style.cssText = `
+        position: fixed; left: ${x}px; top: ${y}px;
+        font-size: 50px; pointer-events: none; z-index: 1000;
+        animation: heart-pop 0.8s forwards;
+    `;
+    document.body.appendChild(heart);
+    setTimeout(() => heart.remove(), 800);
+}
 </script>
 </body>
 </html>
