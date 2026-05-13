@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>High-Dopamine 4:3 Feed</title>
+    <style>
+        :root { --accent: #ff0050; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #000; color: #fff; font-family: sans-serif; overflow: hidden; }
+
+        /* セッションゲージ */
+        #progress-bar {
+            position: fixed; top: 0; left: 0; width: 0%; height: 4px;
+            background: linear-gradient(90deg, var(--accent), #00f2ea);
+            z-index: 1000; transition: width 0.3s ease;
+        }
+
+        .feed {
+            height: 100vh; overflow-y: scroll; scroll-snap-type: y mandatory;
+            perspective: 1000px; /* 3D効果用 */
+        }
+
+        .post {
+            position: relative; width: 100%; height: 100vh;
+            scroll-snap-align: start; display: flex; align-items: center;
+            justify-content: center; overflow: hidden;
+        }
+
+        /* パララックスレイヤー1: 背景ブラー */
+        .layer-bg {
+            position: absolute; width: 120%; height: 120%;
+            object-fit: cover; filter: blur(25px) brightness(0.4);
+            z-index: 1; transform: translateZ(-50px); /* 奥に配置 */
+        }
+
+        /* パララックスレイヤー2: メイン画像 (4:3) */
+        .layer-main {
+            position: relative; width: 100%; aspect-ratio: 4/3;
+            object-fit: contain; z-index: 2;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            transition: transform 0.1s ease-out; /* ラバーバンド用 */
+            will-change: transform;
+        }
+
+        /* パララックスレイヤー3: テキスト */
+        .layer-ui {
+            position: absolute; bottom: 10%; left: 5%; z-index: 3;
+            transform: translateZ(50px); /* 手前に配置 */
+            text-shadow: 0 2px 10px rgba(0,0,0,1);
+        }
+
+        /* 経験値ドット演出 */
+        .exp-dot {
+            position: fixed; width: 8px; height: 8px; background: var(--accent);
+            border-radius: 50%; pointer-events: none; z-index: 999;
+            box-shadow: 0 0 10px var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+
+    <div class="feed" id="feed">
+        <!-- Post 1 -->
+        <section class="post">
+            <img class="layer-bg" src="https://sanson.urugi.jp/blog/wp-content/uploads/2026/05/P5090002.jpg">
+            <img class="layer-main" src="https://sanson.urugi.jp/blog/wp-content/uploads/2026/05/P5090002.jpg">
+            <div class="layer-ui">
+                <h2>Urugi Village</h2>
+                <p>Experience the deep nature.</p>
+            </div>
+        </section>
+        <!-- Post 2 -->
+        <section class="post">
+            <img class="layer-bg" src="https://sanson.urugi.jp/blog/wp-content/uploads/2026/05/P5090004.jpg">
+            <img class="layer-main" src="https://sanson.urugi.jp/blog/wp-content/uploads/2026/05/P5090004.jpg">
+            <div class="layer-ui">
+                <h2>Morning Mist</h2>
+                <p>The blue hour collection.</p>
+            </div>
+        </section>
+        <!-- 他の画像も同様に追加 -->
+    </div>
+
+<script>
+    const feed = document.getElementById('feed');
+    const progressBar = document.getElementById('progress-bar');
+    const posts = document.querySelectorAll('.post');
+    let viewCount = 0;
+    const viewedIndexes = new Set();
+
+    // 1. ラバーバンド & ゲージ制御
+    feed.addEventListener('scroll', () => {
+        const scrollTop = feed.scrollTop;
+        const height = window.innerHeight;
+        const currentIndex = Math.round(scrollTop / height);
+
+        // ゲージ更新
+        if (!viewedIndexes.has(currentIndex)) {
+            viewedIndexes.add(currentIndex);
+            viewCount++;
+            progressBar.style.width = (viewCount * 10) + '%'; // 10枚で満タンの例
+            createExpDot();
+        }
+
+        // ラバーバンド効果（スクロールの端で画像を伸縮させる擬似演出）
+        const offset = (scrollTop % height) / height;
+        const scale = 1 + Math.sin(offset * Math.PI) * 0.1; 
+        posts[currentIndex].querySelector('.layer-main').style.transform = `scale(${scale})`;
+    });
+
+    // 2. 3Dパララックス (ジャイロセンサー)
+    window.addEventListener('deviceorientation', (e) => {
+        const tiltX = e.beta / 20;  // 前後傾き
+        const tiltY = e.gamma / 20; // 左右傾き
+
+        posts.forEach(post => {
+            const bg = post.querySelector('.layer-bg');
+            const main = post.querySelector('.layer-main');
+            const ui = post.querySelector('.layer-ui');
+
+            // レイヤーごとに動く量（感度）を変える
+            bg.style.transform = `translate(${-tiltY * 10}px, ${-tiltX * 10}px) scale(1.1)`;
+            main.style.transform = `translate(${tiltY * 5}px, ${tiltX * 5}px)`;
+            ui.style.transform = `translate(${tiltY * 20}px, ${tiltX * 20}px)`;
+        });
+    });
+
+    // 3. 経験値ドット演出
+    function createExpDot() {
+        const dot = document.createElement('div');
+        dot.className = 'exp-dot';
+        dot.style.left = '50%';
+        dot.style.top = '50%';
+        document.body.appendChild(dot);
+
+        // 右上（ゲージの端など）に吸い込まれるアニメーション
+        const anime = dot.animate([
+            { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+            { transform: `translate(${window.innerWidth/2}px, -${window.innerHeight/2}px) scale(0)`, opacity: 0 }
+        ], { duration: 800, easing: 'ease-in' });
+
+        anime.onfinish = () => dot.remove();
+    }
+
+    // iOS用のジャイロ許可リクエスト（実際の運用ではボタン等のクリックイベント内で実行が必要）
+    function requestPermission() {
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+            DeviceOrientationEvent.requestPermission();
+        }
+    }
+</script>
+</body>
+</html>
